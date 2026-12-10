@@ -1,0 +1,16 @@
+---
+- name: Configure and deploy devops VM
+  hosts: vm
+  become: true
+  pre_tasks:
+    - name: Validate deployment inputs before changing VM
+      ansible.builtin.assert:
+        that:
+          - app_image is match('^ghcr[.]io/[a-z0-9._/-]+$')
+          - app_tag is match('^[a-f0-9]{40}$')
+        fail_msg: Set PR10_IMAGE and PR10_SHA to the published image and full commit SHA.
+  roles:
+    - base
+    - ssh
+    - nginx
+    - app

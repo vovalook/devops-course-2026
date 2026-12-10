@@ -186,3 +186,9 @@ sudo ufw status verbose
 
 \- `03-ssh-hardened` — после переноса SSH на порт 2222 и проверки отказов.
 
+
+## 10. Ansible
+
+Проект находится в ansible/. Управляющий узел — Ubuntu в WSL, целевой узел — devops-vm. Перед запуском сверить адрес Host-only с обоими inventory. Из каталога ansible установить коллекции командой ansible-galaxy collection install -r requirements.yml. В group_vars/all.yml зафиксирован образ ghcr.io/vovalook/devops-ci-app:2a9aa32c1130accc340980d9a4a184512f2b6423. Для проверки отказа загрузки временный app_tag передаётся параметром -e.
+
+Первичная настройка: ansible-playbook -i inventory/bootstrap.ini site.yml --ask-pass --ask-become-pass (student). Затем ansible-playbook site.yml использует prod.ini и ключ devops_vm пользователя devops. Роль base устанавливает Docker, ssh настраивает доступ и UFW, nginx публикует HTTP на порту 80, app запускает контейнер на 127.0.0.1:5000. Контроль доступности: GET /health. Аудит без изменения состояния: ansible-playbook verify.yml.

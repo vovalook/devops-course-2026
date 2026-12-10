@@ -1,0 +1,6 @@
+---
+app_image: "ghcr.io/vovalook/devops-ci-app"
+app_tag: "2a9aa32c1130accc340980d9a4a184512f2b6423"
+app_container_name: devops-ci-app
+app_host_port: 5000
+app_internal_port: 5000

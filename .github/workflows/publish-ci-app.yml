@@ -1,0 +1,38 @@
+name: Test and publish devops-ci-app
+on:
+  push:
+    branches: [feature/ci-app, main]
+    paths:
+      - 'ci-app/**'
+      - '.github/workflows/publish-ci-app.yml'
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/vovalook/devops-ci-app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build image
+        run: |
+          docker build --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$IMAGE:$GITHUB_SHA" ci-app
+      - name: Test container endpoints
+        run: |
+          docker run -d --name ci-app -p 127.0.0.1:5000:5000 "$IMAGE:$GITHUB_SHA"
+          trap 'docker logs ci-app; docker rm -f ci-app' EXIT
+          curl --retry 15 --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:5000/health | jq -e '.status == "ok"'
+          curl -fsS http://127.0.0.1:5000/ | jq -e '.service == "devops-ci-app"'
+        shell: bash
+      - name: Publish tested image
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$GITHUB_SHA"
